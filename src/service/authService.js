@@ -8,6 +8,14 @@ import api from "../api/api";
  */
 export async function signIn(payload) {
     try {
+        // Log de diagnóstico: rota e payload (senha mascarada)
+        try {
+            const masked = { ...payload, senha: payload.senha ? '***' : payload.senha };
+            console.log('[authService] POST /auth/signin payload=', masked);
+        } catch (err) {
+            // ignore
+        }
+
         const response = await api.post("/auth/signin", payload);
 
         const { token, user } = response.data;
@@ -28,7 +36,7 @@ export async function signIn(payload) {
             user: user
         };
     } catch (error) {
-        console.error("Erro no signIn:", error);
+        console.error("Erro no signIn: status=", error?.response?.status, "data=", error?.response?.data || error);
         throw error;
     }
 }
@@ -56,22 +64,22 @@ export function userHasRole(selectedProfile, userRoles) {
  * @param {string} profile  
  * @returns {string}  
  */
+
 export function routeForProfile(profile) {
     const routes = {
         "aluno": "HomeAluno",
         "professor": "HomeProfessor",
-        "admin": "HomeAdmin",
-        "responsavel": "HomeResponsavel"
+        "admin": "HomeAdmin"
     };
 
-    const normalizedProfile = profile.toLowerCase();
-    return routes[normalizedProfile] || "Home";
+    return routes[profile.toLowerCase()] || "HomeAluno";
 }
 
 /**
  * Realiza o logout do usuário
  * @returns {Promise<void>}
  */
+
 export async function signOut() {
     try {
         await AsyncStorage.removeItem("userToken");
@@ -88,13 +96,15 @@ export async function signOut() {
  * @param {Object} payload
  * @returns {Promise<Object>}
  */
+
 export async function signUpUsuario(payload) {
     try {
         const response = await api.post("/auth/signup", payload);
         return response.data || {};
     } catch (error) {
-        console.error("Erro no signUpUsuario:", error?.response?.data || error);
-        const message = error?.response?.data?.message || error?.message || "Não foi possível realizar o cadastro.";
+        // Log detalhado para facilitar diagnóstico (status + corpo retornado)
+        console.error("Erro no signUpUsuario: status=", error?.response?.status, "data=", error?.response?.data || error);
+        const message = error?.response?.data?.message || error?.response?.data?.error || error?.message || "Não foi possível realizar o cadastro.";
         throw new Error(message);
     }
 }
@@ -105,9 +115,11 @@ export async function signUpUsuario(payload) {
  * @param {string} codigo
  * @returns {Promise<Object>}
  */
+
 export async function confirmarConta(token, codigo) {
     try {
-        const response = await api.post("/auth/confirmar-codigo", { token, codigo });
+        const endpoint = `/auth/confirmar-conta/${encodeURIComponent(token)}/${encodeURIComponent(codigo)}`;
+        const response = await api.get(endpoint);
         return response.data || {};
     } catch (error) {
         console.error("Erro no confirmarConta:", error?.response?.data || error);
