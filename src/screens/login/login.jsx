@@ -135,10 +135,23 @@ export default function Login() {
             );
 
         } catch (err) {
-            const msg =
-                err?.response?.data?.message ||
-                err?.message ||
-                "Não foi possível entrar.";
+            // Em desenvolvimento, mostrar o erro completo para debug (status + corpo).
+            let msg;
+            if (typeof __DEV__ !== 'undefined' && __DEV__) {
+                const resp = err?.response;
+                if (resp) {
+                    try {
+                        msg = `status: ${resp.status}\n${JSON.stringify(resp.data, null, 2)}`;
+                    } catch (e) {
+                        msg = `status: ${resp.status}\n${String(resp.data)}`;
+                    }
+                } else {
+                    msg = err?.message || String(err);
+                }
+            } else {
+                msg = err?.response?.data?.message || err?.message || "Não foi possível entrar.";
+            }
+
             setErro(msg);
         } finally {
             setLoading(false);
